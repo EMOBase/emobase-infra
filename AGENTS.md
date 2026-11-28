@@ -17,6 +17,17 @@ The `.env` template is expanded by the shell. Do not put backticks in its
 comments: they run as command substitution and print `command not found`.
 Write the word plainly, for example `the keycloak database`.
 
+## MySQL readiness
+
+`mysqladmin ping` exits 0 even when authentication fails, so it must not be the
+healthcheck: `docker compose up --wait` would release the stack while MySQL is
+still initializing and the root password is not usable. Use
+`mysqladmin status -h 127.0.0.1 -u root -p"$MYSQL_ROOT_PASSWORD"` instead.
+
+`scripts/create-database.sh` and `scripts/drop-database.sh` share the password
+check and run the SQL through the container's own `MYSQL_ROOT_PASSWORD`. Keep
+both scripts in sync.
+
 ## Verification
 
 In a scratch copy of the checkout:

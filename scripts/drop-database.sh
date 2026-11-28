@@ -58,8 +58,27 @@ if [[ "$assume_yes" != true ]]; then
   }
 fi
 
+# See create-database.sh: use the container's password and report a mismatch
+# instead of a bare "Access denied".
+container_password=$(docker compose exec -T mysql \
+  sh -c 'printf %s "$MYSQL_ROOT_PASSWORD"' 2>/dev/null | tr -d '\r' || true)
+if [[ -z "$container_password" ]]; then
+  echo "❌ The MySQL container is not running. Start infra first:" >&2
+  echo "     docker compose up -d --wait" >&2
+  exit 1
+fi
+if [[ "$container_password" != "$MYSQL_ROOT_PASSWORD" ]]; then
+  echo "❌ infra/.env does not match the running MySQL root password." >&2
+  echo "   The data volume was initialized with a different password, or" >&2
+  echo "   MYSQL_ROOT_PASSWORD was exported when the stack was started." >&2
+  echo "   If it is exported in this shell, unset it first." >&2
+  echo "   For a fresh deployment, recreate the volume:" >&2
+  echo "     docker compose down -v && docker compose up -d --wait" >&2
+  echo "   Otherwise set MYSQL_ROOT_PASSWORD in .env to the initialized value." >&2
+  exit 1
+fi
+
 docker compose exec -T mysql \
-  mysql -uroot -p"$MYSQL_ROOT_PASSWORD" \
-  -e "DROP DATABASE IF EXISTS \`$db\`;"
+  sh -c "mysql -uroot -p\"\$MYSQL_ROOT_PASSWORD\" -e 'DROP DATABASE IF EXISTS \`$db\`;'"
 
 echo "✅ Database '$db' dropped."
