@@ -5,13 +5,11 @@ name: emobase-infra
 # Run one of these stacks on every server that hosts the portal and/or species.
 # It runs the services that every local portal/species deployment uses:
 #   * MySQL           - databases for the portal, Keycloak and Directus
-#   * Keycloak        - the shared portal realm plus optional species realms
 #   * Elasticsearch   - one index store for the portal and every species
 #
 # The deploy stacks (emobase-portal-deploy and emobase-deploy) join the
-# external network below and reach MySQL/Keycloak/Elasticsearch by their
-# service names. Keycloak also has its own browser-facing endpoint at
-# KEYCLOAK_PUBLIC_URL, so species authentication does not depend on the portal.
+# external network below and reach MySQL/Elasticsearch by their service names.
+# Keycloak runs in emobase-portal-deploy and uses the `keycloak` database here.
 #
 # Elasticsearch is never published on the LAN. It listens on the shared Docker
 # network as `elasticsearch:9200`; the loopback-only host port below is for
@@ -43,48 +41,6 @@ services:
       emobase-infra:
         aliases:
           - mysql
-
-  keycloak:
-    image: quay.io/keycloak/keycloak:24.0.3
-    container_name: emobase-infra-keycloak
-    restart: unless-stopped
-    command: ["start", "--health-enabled=true"]
-    environment:
-      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
-      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
-      # Keycloak has its own per-server public URL. The portal does not proxy
-      # it, so species authentication does not depend on the portal.
-      KC_HOSTNAME_URL: ${KEYCLOAK_PUBLIC_URL}/
-      KC_HOSTNAME_ADMIN_URL: ${KEYCLOAK_PUBLIC_URL}/
-      KC_HOSTNAME_STRICT: "false"
-      KC_HOSTNAME_STRICT_HTTPS: "false"
-      KC_HTTP_RELATIVE_PATH: /keycloak/
-      KC_HTTP_ENABLED: "true"
-      KC_PROXY_HEADERS: xforwarded
-      KC_DB: mysql
-      KC_DB_URL_HOST: mysql
-      KC_DB_URL_PORT: 3306
-      KC_DB_URL_DATABASE: keycloak
-      KC_DB_USERNAME: root
-      KC_DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-      KC_DB_SCHEMA: keycloak
-      JAVA_OPTS: ${KEYCLOAK_JAVA_OPTS:--Xms256m -Xmx768m}
-    depends_on:
-      mysql:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD-SHELL", "{ printf 'HEAD /keycloak/health/ready HTTP/1.0\r\n\r\n' >&0; grep -q 'HTTP/1.0 200'; } 0<>/dev/tcp/localhost/8080"]
-      interval: 10s
-      timeout: 10s
-      retries: 18
-    ports:
-      # Browser-facing Keycloak. Put a TLS reverse proxy in front in production
-      # and keep KEYCLOAK_PUBLIC_URL on the public URL.
-      - "${KEYCLOAK_HOST_PORT:-8181}:8080"
-    networks:
-      emobase-infra:
-        aliases:
-          - keycloak
 
   elasticsearch:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.17.4

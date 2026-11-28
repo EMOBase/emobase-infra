@@ -4,26 +4,23 @@ Runtime services for an EMOBase deployment server:
 
 | Service | Purpose |
 | --- | --- |
-| `mysql` | One MySQL 8.0 instance for Keycloak, the portal and every species' Directus |
-| `keycloak` | One Keycloak 24 instance; realms are owned by the portal and species stacks |
+| `mysql` | One MySQL 8.0 instance for the Keycloak database, the portal and every species' Directus |
 | `elasticsearch` | One Elasticsearch 8.17 instance for the portal and every species' search indices |
 
 Each server that hosts EMOBase runs its own `emobase-infra`. It provides one
-MySQL, Keycloak and Elasticsearch for every portal/species stack on **that
-server**. The portal and species stacks join the shared Docker network and
-reach MySQL as `mysql:3306`, Keycloak as `keycloak:8080` and Elasticsearch as
-`elasticsearch:9200`. Keycloak is also reachable at `KEYCLOAK_PUBLIC_URL`.
+MySQL and one Elasticsearch for every portal/species stack on **that server**.
+The portal and species stacks join the shared Docker network and reach MySQL as
+`mysql:3306` and Elasticsearch as `elasticsearch:9200`.
 
-Infra owns no realm or application database. Keycloak starts with only its
-`master` realm; the portal and species stacks create and own the realms,
-clients, users and databases they need. Elasticsearch is shared: each stack
-writes only indices under its own prefix.
+Keycloak is not part of infra. It runs in `emobase-portal-deploy` and uses the
+`keycloak` database created here. Infra owns no realm or application database.
+Elasticsearch is shared: each stack writes only indices under its own prefix.
 
 ```
-Browser ──► portal :9080        Browser ──► Keycloak :8181
-              │                               (KEYCLOAK_PUBLIC_URL)
+Browser ──► portal :9080
               │
-portal/species services ──► keycloak:8080 (shared network or public URL)
+              ├── portal Keycloak (owned by emobase-portal-deploy)
+              │      └── mysql:3306 (keycloak database)
 species Directus ─────────► mysql:3306
 portal/species services ──► elasticsearch:9200 (shared network)
 species es-proxy ─────────► elasticsearch:9200 (local alias es)
@@ -38,9 +35,7 @@ a species container can query.
 ## Prerequisites
 
 - Docker Engine 24+ with Compose v2
-- `python3` for the Keycloak helper scripts (`create-realm.sh`,
-  `allow-origin.sh`, `create-database.sh`)
-- The Keycloak public URL decided before the first start
+- `python3` for the database helper scripts (`create-database.sh`)
 
 ## Quick start
 
@@ -55,23 +50,14 @@ flags, and the
 [deployment guide](https://github.com/EMOBase/emobase-docs/blob/main/DEPLOYMENT.md)
 for the full order.
 
-The Keycloak admin console is at `${KEYCLOAK_PUBLIC_URL}/admin/`, using
-`KEYCLOAK_ADMIN` and `KEYCLOAK_ADMIN_PASSWORD` from this `.env`.
-
 Elasticsearch is at `http://127.0.0.1:${ELASTICSEARCH_HOST_PORT:-9202}` on the
 Docker host (loopback only).
 
-## Keycloak realms
+## Keycloak
 
-Infra owns no realm. Portal and species stacks own their realms and credentials.
-The generic helpers are `scripts/create-realm.sh`,
-`scripts/delete-realm.sh` and `scripts/allow-origin.sh`.
-
-`delete-realm.sh --yes REALM` is used by `emobase prune` after the owning
-checkout has been removed. It refuses to delete the `master` realm.
-
-See [Realm ownership](https://github.com/EMOBase/emobase-docs/blob/main/REALMS.md)
-for the menu, flags and migration rules.
+Keycloak moved to `emobase-portal-deploy`. It uses the `keycloak` database
+created here, so infra MySQL must be running before the portal starts. Realm and
+client management is done on the portal host.
 
 ## Databases
 
@@ -117,10 +103,7 @@ The deploy stacks' `init.sh` reads these from this `.env`:
 
 | Variable | Used by |
 | --- | --- |
-| `MYSQL_ROOT_PASSWORD` | Portal genomics API/workers and species Directus |
-| `KEYCLOAK_PUBLIC_URL` | Browser-facing Keycloak issuer for the portal and species |
-| `KEYCLOAK_INTERNAL_URL` | Container-facing Keycloak URL; fixed to `http://keycloak:8080/keycloak` on the shared network |
-| `KEYCLOAK_HOST_PORT` | Host port where Keycloak is published |
+| `MYSQL_ROOT_PASSWORD` | Portal genomics API/workers, species Directus and the portal Keycloak database |
 | `ELASTICSEARCH_HOST_PORT` | Loopback-only host port for Elasticsearch administration |
 | `EMOBASE_INFRA_NETWORK` | External Docker network name |
 
@@ -133,8 +116,7 @@ Realm names, client credentials and seed users are not part of infra `.env`.
 docker compose up -d --wait
 ```
 
-This starts Keycloak at `http://localhost:8181/keycloak`. For the full local
-walkthrough including the portal and species stacks, see the
+For the full local walkthrough including the portal and species stacks, see the
 [Local development guide](https://github.com/EMOBase/emobase-docs/blob/main/DEVELOPMENT.md).
 
 ## Backups
@@ -171,7 +153,5 @@ Only do this when the data can be lost.
   `127.0.0.1:${ELASTICSEARCH_HOST_PORT}` for administration. Attach
   administration or backup containers to the `emobase-infra` network, or use
   `docker compose exec`.
-- Keycloak is published on `KEYCLOAK_HOST_PORT` and has its own public URL
-  (`KEYCLOAK_PUBLIC_URL`). Put a TLS reverse proxy in front in production.
 - All stacks share one Elasticsearch. Index prefixes keep their data separate;
   they are not an authorization boundary.
