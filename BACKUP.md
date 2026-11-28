@@ -1,9 +1,10 @@
 # Backup and restore
 
 Infra owns the shared MySQL and Elasticsearch data for every stack on the
-server. Back them up together: Keycloak realms, the portal genomics data and
-every Directus database live in MySQL, while the searchable biological data
-lives in Elasticsearch.
+server. Back them up together: Keycloak realms (data only — the Keycloak
+container runs in the portal), the portal genomics data and every Directus
+database live in MySQL, while the searchable biological data lives in
+Elasticsearch.
 
 The portal and species files are covered in the
 [cross-repo backup guide](https://github.com/EMOBase/emobase-docs/blob/main/BACKUP.md).
@@ -26,8 +27,8 @@ Directus database.
 
 ### Restore
 
-The import must run while Keycloak, the portal and the species stacks are
-stopped, but MySQL must be running.
+The import must run while the portal (which runs Keycloak) and the species
+stacks are stopped, but MySQL must be running.
 
 1. Stop all application stacks with `emobase down`.
 2. Start only MySQL:
@@ -137,7 +138,8 @@ close the conflicting indices first. To restore only some indices, replace
 
 ## What to keep with the database backups
 
-- This checkout's `.env` (secrets and endpoints)
+- This checkout's `.env` (MySQL password and network)
+- The portal's `.env` (Keycloak URLs, admin credentials, realm/client secrets)
 - The `mysql-data` and `es-data` volumes, if you copy volumes instead of using
   the logical dump and snapshot
 - The contents of `es_bk/`
