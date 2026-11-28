@@ -210,11 +210,16 @@ chmod 600 .env
 >&2 echo "✅ .env file generated successfully"
 >&2 echo "   Elasticsearch:  127.0.0.1:${ELASTICSEARCH_HOST_PORT}"
 >&2 echo "   Infra network:  ${INFRA_NETWORK}"
->&2 echo
->&2 echo "Next:"
->&2 echo "  1. Review .env (secrets, network, heap/memory limits)."
->&2 echo "  2. docker compose up -d --wait"
->&2 echo "  3. Deploy the portal with the portal checkout's init.sh."
->&2 echo "     The portal creates and owns Keycloak and its realm."
->&2 echo "  4. For each species, create its realm/client on the portal,"
->&2 echo "     then run that checkout's init.sh with those credentials."
+# When init.sh runs through the CLI, the CLI prints the next step
+# (emobase up or emobase bootstrap). Keep the manual steps for standalone runs
+# so the two do not both say "Next:".
+if [[ "${EMOBASE_CLI:-}" != "1" ]]; then
+  >&2 echo
+  >&2 echo "Next:"
+  >&2 echo "  1. Review .env (secrets, network, heap/memory limits)."
+  >&2 echo "  2. docker compose up -d --wait"
+  >&2 echo "  3. Deploy the portal with the portal checkout's init.sh."
+  >&2 echo "     The portal creates and owns Keycloak and its realm."
+  >&2 echo "  4. For each species, create its realm/client on the portal,"
+  >&2 echo "     then run that checkout's init.sh with those credentials."
+fi
