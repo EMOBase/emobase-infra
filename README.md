@@ -13,7 +13,7 @@ The portal and species stacks join the shared Docker network and reach MySQL as
 `mysql:3306` and Elasticsearch as `elasticsearch:9200`.
 
 Keycloak is not part of infra. It runs in `emobase-portal-deploy` and uses the
-`keycloak` database created here. Infra owns no realm or application database.
+`keycloak` database in this MySQL. Infra owns no realm or application database.
 Elasticsearch is shared: each stack writes only indices under its own prefix.
 
 ```
@@ -56,13 +56,12 @@ Docker host (loopback only).
 ## Keycloak
 
 Keycloak moved to `emobase-portal-deploy`. It uses the `keycloak` database
-created here, so infra MySQL must be running before the portal starts. Realm and
+in this MySQL, so infra MySQL must be running before the portal starts. Realm and
 client management is done on the portal host.
 
 ## Databases
 
-Infra creates only the `keycloak` database. The portal and species create their
-own databases:
+The portal and species create their own databases:
 
 ```bash
 ./scripts/create-database.sh emobase_genomics

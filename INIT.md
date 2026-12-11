@@ -2,7 +2,7 @@
 
 `init.sh` generates the checkout's `.env`. It configures the MySQL and
 Elasticsearch runtime only. Keycloak runs in `emobase-portal-deploy` and uses
-the `keycloak` database created here. This script does not create a realm,
+the `keycloak` database in this MySQL. This script does not create a realm,
 an application database or any Elasticsearch index.
 
 ## Quick run

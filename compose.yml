@@ -31,7 +31,6 @@ services:
       MYSQL_ROOT_HOST: "%"
     volumes:
       - mysql-data:/var/lib/mysql
-      - ./mysql/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       # `mysqladmin ping` returns 0 even when authentication fails, so it
       # reports healthy while MySQL is still initializing and the root password
