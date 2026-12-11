@@ -14,13 +14,6 @@ The portal and species stacks join the shared Docker network and reach MySQL as
 
 Elasticsearch is shared: each stack writes only indices under its own prefix.
 
-```
-Browser ──► portal :9080
-species Directus ─────────► mysql:3306
-portal/species services ──► elasticsearch:9200 (shared network)
-species es-proxy ─────────► elasticsearch:9200 (local alias es)
-```
-
 Elasticsearch is not published on the LAN. Its host port is bound to
 `127.0.0.1` for administration and backup only. Species application services
 reach it through a local `es-proxy` sidecar, so they are not attached to the
@@ -39,8 +32,8 @@ a species container can query.
 docker compose up -d --wait
 ```
 
-Then deploy the portal and species stacks. Infra creates no realm or
-application database. See the [`init.sh` reference](INIT.md) for the prompts and
+Then deploy the portal and species stacks. Infra creates no application
+database. See the [`init.sh` reference](INIT.md) for the prompts and
 flags, and the
 [deployment guide](https://github.com/EMOBase/emobase-docs/blob/main/DEPLOYMENT.md)
 for the full order.
@@ -94,8 +87,6 @@ The deploy stacks' `init.sh` reads these from this `.env`:
 | `MYSQL_ROOT_PASSWORD` | Portal genomics API/workers and species Directus |
 | `ELASTICSEARCH_HOST_PORT` | Loopback-only host port for Elasticsearch administration |
 | `EMOBASE_INFRA_NETWORK` | External Docker network name |
-
-Realm names, client credentials and seed users are not part of infra `.env`.
 
 ## Local development
 

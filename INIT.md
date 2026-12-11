@@ -1,8 +1,8 @@
 # `init.sh` reference
 
 `init.sh` generates the checkout's `.env`. It configures the MySQL and
-Elasticsearch runtime only. This script does not create a realm,
-an application database or any Elasticsearch index.
+Elasticsearch runtime only. This script does not create an application
+database or any Elasticsearch index.
 
 ## Quick run
 
@@ -33,8 +33,8 @@ ELASTICSEARCH_JAVA_OPTS="-Xms512m -Xmx512m"
 ELASTICSEARCH_MEM_LIMIT=1g
 ```
 
-`MYSQL_ROOT_PASSWORD` is generated. No realm, client, `coco` user, application
-database or index is created here.
+`MYSQL_ROOT_PASSWORD` is generated. No application database or index is
+created here.
 
 `ELASTICSEARCH_HOST_PORT` is bound to `127.0.0.1` only, for administration and
 backup. Applications always use `elasticsearch:9200` on the shared network.
