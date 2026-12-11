@@ -4,12 +4,11 @@ name: emobase-infra
 #
 # Run one of these stacks on every server that hosts the portal and/or species.
 # It runs the services that every local portal/species deployment uses:
-#   * MySQL           - databases for the portal, Keycloak and Directus
+#   * MySQL           - databases for the portal and species stacks
 #   * Elasticsearch   - one index store for the portal and every species
 #
 # The deploy stacks (emobase-portal-deploy and emobase-deploy) join the
 # external network below and reach MySQL/Elasticsearch by their service names.
-# Keycloak runs in emobase-portal-deploy and uses the `keycloak` database here.
 #
 # Elasticsearch is never published on the LAN. It listens on the shared Docker
 # network as `elasticsearch:9200`; the loopback-only host port below is for

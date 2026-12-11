@@ -4,7 +4,7 @@ Runtime services for an EMOBase deployment server:
 
 | Service | Purpose |
 | --- | --- |
-| `mysql` | One MySQL 8.0 instance for the Keycloak database, the portal and every species' Directus |
+| `mysql` | One MySQL 8.0 instance for the portal and every species' Directus |
 | `elasticsearch` | One Elasticsearch 8.17 instance for the portal and every species' search indices |
 
 Each server that hosts EMOBase runs its own `emobase-infra`. It provides one
@@ -12,15 +12,10 @@ MySQL and one Elasticsearch for every portal/species stack on **that server**.
 The portal and species stacks join the shared Docker network and reach MySQL as
 `mysql:3306` and Elasticsearch as `elasticsearch:9200`.
 
-Keycloak is not part of infra. It runs in `emobase-portal-deploy` and uses the
-`keycloak` database in this MySQL. Infra owns no realm or application database.
 Elasticsearch is shared: each stack writes only indices under its own prefix.
 
 ```
 Browser ──► portal :9080
-              │
-              ├── portal Keycloak (owned by emobase-portal-deploy)
-              │      └── mysql:3306 (keycloak database)
 species Directus ─────────► mysql:3306
 portal/species services ──► elasticsearch:9200 (shared network)
 species es-proxy ─────────► elasticsearch:9200 (local alias es)
@@ -52,12 +47,6 @@ for the full order.
 
 Elasticsearch is at `http://127.0.0.1:${ELASTICSEARCH_HOST_PORT:-9202}` on the
 Docker host (loopback only).
-
-## Keycloak
-
-Keycloak moved to `emobase-portal-deploy`. It uses the `keycloak` database
-in this MySQL, so infra MySQL must be running before the portal starts. Realm and
-client management is done on the portal host.
 
 ## Databases
 
@@ -102,7 +91,7 @@ The deploy stacks' `init.sh` reads these from this `.env`:
 
 | Variable | Used by |
 | --- | --- |
-| `MYSQL_ROOT_PASSWORD` | Portal genomics API/workers, species Directus and the portal Keycloak database |
+| `MYSQL_ROOT_PASSWORD` | Portal genomics API/workers and species Directus |
 | `ELASTICSEARCH_HOST_PORT` | Loopback-only host port for Elasticsearch administration |
 | `EMOBASE_INFRA_NETWORK` | External Docker network name |
 
@@ -131,7 +120,7 @@ docker compose pull
 docker compose up -d --wait
 ```
 
-MySQL, Keycloak and Elasticsearch images are pinned by tag in `compose.yml`.
+MySQL and Elasticsearch images are pinned by tag in `compose.yml`.
 Change the tag explicitly to upgrade. Back up MySQL and Elasticsearch before a
 major-version upgrade.
 
