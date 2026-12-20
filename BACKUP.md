@@ -9,6 +9,63 @@ Elasticsearch.
 The portal and species files are covered in the
 [cross-repo backup guide](https://github.com/EMOBase/emobase-docs/blob/main/BACKUP.md).
 
+## Automated backups
+
+`scripts/backup.sh` takes the MySQL dump and the Elasticsearch snapshot in one
+run, keeps a rolling history and optionally copies it to another machine. The
+manual steps below stay the reference for what it does and for restoring.
+
+```bash
+cd infra
+./scripts/backup.sh              # one backup now
+./scripts/backup-verify.sh       # prove the newest one restores
+```
+
+Each run writes `backups/YYYY-MM-DD/` with:
+
+| File | Content |
+| --- | --- |
+| `mysql.sql.gz` | every application database (Keycloak, portal, each Directus), not the `mysql`/`sys` system schemas, so a restore never touches the root account |
+| `env.backup` | this checkout's `.env` (mode 600) |
+| `SHA256SUMS` | checksums of the two files |
+
+and the Elasticsearch snapshot `daily_YYYY-MM-DD` in `es_bk/`. Snapshots are
+incremental, so `es_bk/` grows only by what changed. A dump that stops half way
+fails the run, as does a snapshot that is not `SUCCESS`.
+
+**Retention.** The newest 7 days and the newest 4 Sundays are kept; older
+folders and their snapshots are removed. Change it with `--keep-daily` and
+`--keep-weekly`, or `BACKUP_KEEP_DAILY` and `BACKUP_KEEP_WEEKLY` in `.env`.
+
+**Schedule.** Add a cron job for the user that owns the checkout (set `MAILTO`
+so a failure is mailed; the script exits non-zero and prints the error):
+
+```cron
+MAILTO=you@example.org
+30 2 * * * cd /path/to/infra && ./scripts/backup.sh >> backups/backup.log 2>&1
+```
+
+**A second copy.** Backups on the server they protect do not survive losing it.
+Set `BACKUP_RSYNC_TARGET=user@other-host:/path` in `.env` (key-based SSH, no
+password prompt) and each successful run copies `backups/` and `es_bk/` there.
+Without it the script says so on every run.
+
+**Check that it restores.** `./scripts/backup-verify.sh` verifies the checksums,
+restores the dump into a throwaway MySQL container, lists each database's table
+count next to the live one, asks Elasticsearch to verify the repository and
+checks that the day's snapshot is `SUCCESS`. Nothing live is touched. Run it
+after the first backup and then about monthly.
+
+**Not covered here.** This repository backs up only the shared MySQL and
+Elasticsearch. The uploaded files and volumes of the portal and the species
+stacks are in the [cross-repo backup guide](https://github.com/EMOBase/emobase-docs/blob/main/BACKUP.md).
+Elasticsearch holds community phenotypes, GO annotations and publications that
+exist nowhere else, so the snapshot matters even though most indices can be
+rebuilt from uploads.
+
+Prerequisites: `docker compose`, `curl` and `gzip` on the host, `es_bk/`
+writable by UID 1000 (see below), and the stack running.
+
 ## MySQL
 
 ### Back up
@@ -23,7 +80,9 @@ docker compose exec -T mysql \
 
 `--single-transaction` gives a consistent snapshot of the InnoDB tables without
 locking the server. The dump includes Keycloak, the portal database and every
-Directus database.
+Directus database. (`scripts/backup.sh` dumps the same databases with
+`--databases`, leaving out the system schemas; both restore with the command
+below.)
 
 ### Restore
 
