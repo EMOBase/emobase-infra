@@ -37,13 +37,20 @@ fails the run, as does a snapshot that is not `SUCCESS`.
 folders and their snapshots are removed. Change it with `--keep-daily` and
 `--keep-weekly`, or `BACKUP_KEEP_DAILY` and `BACKUP_KEEP_WEEKLY` in `.env`.
 
-**Schedule.** Add a cron job for the user that owns the checkout (set `MAILTO`
-so a failure is mailed; the script exits non-zero and prints the error):
+**Schedule.** Install the nightly job (02:30, the server's time zone) as the
+user that owns the checkout:
 
-```cron
-MAILTO=you@example.org
-30 2 * * * cd /path/to/infra && ./scripts/backup.sh >> backups/backup.log 2>&1
+```bash
+./scripts/install-backup-cron.sh                      # install or update
+./scripts/install-backup-cron.sh --schedule "15 1 * * *"
+./scripts/install-backup-cron.sh --print              # show only
+./scripts/install-backup-cron.sh --remove
 ```
+
+It is safe to run again: it replaces its own entry, adopts one added by hand and
+leaves every other crontab line alone. To get failures by mail, add a
+`MAILTO=you@example.org` line with `crontab -e`; the script exits non-zero and
+prints the error.
 
 **A second copy.** Backups on the server they protect do not survive losing it.
 Set `BACKUP_RSYNC_TARGET=user@other-host:/path` in `.env` (key-based SSH, no

@@ -48,3 +48,8 @@ a throwaway MySQL container. When you change what is backed up, change
 `BACKUP.md` and run both scripts against a running local stack: a backup, a
 retention run with `--keep-daily 1` over a few fake dated folders, and the
 verify.
+
+`scripts/install-backup-cron.sh` installs the cron job and must stay idempotent.
+It owns the line after its `# emobase-backup:infra` marker and nothing else; test
+it against a fake `crontab` (print, install twice, custom and bad schedule,
+remove, empty crontab).
