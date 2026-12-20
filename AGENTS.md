@@ -38,3 +38,13 @@ EMOBASE_CLI=1 ./init.sh --yes   # summary only
 ```
 
 Do this in a temporary copy so a real `.env` is not overwritten.
+
+## Backups
+
+`scripts/backup.sh` dumps the application databases (never `mysql`/`sys`, so a
+restore cannot replace the root account) and takes the `daily_YYYY-MM-DD`
+Elasticsearch snapshot; `scripts/backup-verify.sh` restores the newest dump into
+a throwaway MySQL container. When you change what is backed up, change
+`BACKUP.md` and run both scripts against a running local stack: a backup, a
+retention run with `--keep-daily 1` over a few fake dated folders, and the
+verify.
